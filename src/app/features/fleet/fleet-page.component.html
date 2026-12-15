@@ -1,0 +1,387 @@
+<section class="space-y-5">
+  <!-- Fila superior estilo referencia -->
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <div
+      appMotionCard
+      [motionIndex]="0"
+      class="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0F62FE] to-[#0052CC] p-6 text-white shadow-md shadow-blue-600/15 lg:col-span-4"
+    >
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute -right-10 -bottom-10 h-36 w-36 rounded-full bg-white/10 blur-xl"
+      ></div>
+
+      <div class="relative z-10">
+        <p class="text-xs font-medium text-blue-100">Disponibles Hoy</p>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span class="text-3xl font-bold tracking-tight">
+            {{ fleetStore.summary().availableDrivers }} / {{ fleetStore.summary().totalDrivers }}
+          </span>
+          <span class="text-xs text-blue-100">choferes</span>
+        </div>
+      </div>
+
+      <div class="relative z-10 mt-5 flex items-center gap-2.5">
+        <button
+          appMotionTap
+          type="button"
+          (click)="showDriverModal.set(true)"
+          class="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#1A1A1A] shadow-sm transition-colors hover:bg-blue-50"
+        >
+          <span>+ Chofer</span>
+        </button>
+        <button
+          appMotionTap
+          type="button"
+          (click)="showVehicleModal.set(true)"
+          class="flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-full bg-[#0B1528] px-4 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-slate-900"
+        >
+          <span>+ Camión</span>
+        </button>
+      </div>
+    </div>
+
+    <div
+      appMotionCard
+      [motionIndex]="1"
+      [motionInteractive]="false"
+      class="flex flex-col justify-between rounded-[24px] border border-slate-100 bg-white p-6 shadow-xs lg:col-span-8"
+    >
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-[#1A1A1A]">Capacidad de Flota</h2>
+        <span class="rounded-full bg-[#F8F9FA] px-3 py-1 text-[11px] font-medium text-[#6C7A89]">
+          {{ fleetStore.summary().availableVehicles }} camiones libres
+        </span>
+      </div>
+
+      <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div class="rounded-2xl bg-[#F8F9FA] p-4">
+          <span class="text-xs text-[#6C7A89]">Choferes en Ruta</span>
+          <p class="mt-2 text-2xl font-bold tracking-tight text-[#1A1A1A]">
+            {{ fleetStore.summary().driversOnRoute }}
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-[#F8F9FA] p-4">
+          <span class="text-xs text-[#6C7A89]">Camiones en Ruta</span>
+          <p class="mt-2 text-2xl font-bold tracking-tight text-[#1A1A1A]">
+            {{ fleetStore.summary().vehiclesOnRoute }}
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-[#F8F9FA] p-4">
+          <span class="text-xs text-[#6C7A89]">Fuera de Servicio</span>
+          <p class="mt-2 text-2xl font-bold tracking-tight text-[#1A1A1A]">
+            {{ fleetStore.summary().inactiveDrivers + fleetStore.summary().vehiclesInMaintenance }}
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs + Listado -->
+  <div class="rounded-[24px] border border-slate-100 bg-white p-6 shadow-xs">
+    <div class="flex items-center gap-2 border-b border-slate-100 pb-4">
+      <button
+        type="button"
+        (click)="setTab('drivers')"
+        class="cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-colors"
+        [class]="
+          activeTab() === 'drivers'
+            ? 'bg-[#0B1528] text-white'
+            : 'bg-[#F8F9FA] text-[#6C7A89] hover:text-blue-600'
+        "
+      >
+        Conductores ({{ fleetStore.drivers().length }})
+      </button>
+      <button
+        type="button"
+        (click)="setTab('vehicles')"
+        class="cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-colors"
+        [class]="
+          activeTab() === 'vehicles'
+            ? 'bg-[#0B1528] text-white'
+            : 'bg-[#F8F9FA] text-[#6C7A89] hover:text-blue-600'
+        "
+      >
+        Camiones ({{ fleetStore.vehicles().length }})
+      </button>
+    </div>
+
+    @if (activeTab() === 'drivers') {
+      <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+        @for (driver of fleetStore.drivers(); track driver.id; let i = $index) {
+          @let activeOrders = ordersStore.getActiveOrdersForDriver(driver.id);
+          <article
+            appMotionCard
+            [motionIndex]="i"
+            class="flex flex-col justify-between rounded-[20px] border border-slate-100 bg-[#F8F9FA]/70 p-4 transition-colors hover:border-blue-100 hover:bg-white"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div
+                  class="flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700"
+                >
+                  {{ driver.fullName.slice(0, 2).toUpperCase() }}
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-[#1A1A1A]">{{ driver.fullName }}</h3>
+                  <p class="text-xs text-[#6C7A89]">{{ driver.rut }} · {{ driver.phone }}</p>
+                </div>
+              </div>
+              <app-status-badge [status]="driver.status" />
+            </div>
+
+            <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
+              <span class="rounded-lg bg-white px-2.5 py-1 font-medium text-[#1A1A1A]">
+                Lic. {{ driver.licenseClass }} · {{ driver.licenseExpiry }}
+              </span>
+              @for (ord of activeOrders; track ord.id) {
+                <span class="rounded-lg bg-blue-50 px-2.5 py-1 font-semibold text-blue-700">
+                  {{ ord.code }} · {{ ord.vehiclePlate }}
+                </span>
+              }
+            </div>
+
+            @if (driver.status !== 'EN_RUTA') {
+              <div class="mt-3 flex justify-end">
+                <button
+                  type="button"
+                  (click)="toggleDriverAvailability(driver)"
+                  class="cursor-pointer rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-[#1A1A1A] hover:border-blue-300 hover:text-blue-600"
+                >
+                  {{ driver.status === 'DISPONIBLE' ? 'Inactivar' : 'Habilitar' }}
+                </button>
+              </div>
+            }
+          </article>
+        } @empty {
+          <div
+            appMotionFade
+            class="col-span-full rounded-2xl border border-dashed border-slate-200 py-10 text-center text-xs text-[#6C7A89]"
+          >
+            Sin conductores. Usa <strong class="text-blue-600">+ Chofer</strong> para registrar uno.
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+        @for (vehicle of fleetStore.vehicles(); track vehicle.id; let i = $index) {
+          @let activeOrders = ordersStore.getActiveOrdersForVehicle(vehicle.plate);
+          <article
+            appMotionCard
+            [motionIndex]="i"
+            class="flex flex-col justify-between rounded-[20px] border border-slate-100 bg-[#F8F9FA]/70 p-4 transition-colors hover:border-blue-100 hover:bg-white"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="inline-block rounded-lg bg-[#0B1528] px-2.5 py-0.5 text-xs font-bold text-white">
+                  {{ vehicle.plate }}
+                </span>
+                <h3 class="mt-1.5 text-sm font-bold text-[#1A1A1A]">{{ vehicle.brandModel }}</h3>
+                <p class="text-xs text-[#6C7A89]">{{ vehicle.type }}</p>
+              </div>
+              <app-status-badge [status]="vehicle.status" />
+            </div>
+
+            <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
+              <span class="rounded-lg bg-white px-2.5 py-1 font-medium text-[#1A1A1A]">
+                {{ vehicle.capacityTons }}t · Rev. {{ vehicle.technicalReviewExpiry }}
+              </span>
+              @for (ord of activeOrders; track ord.id) {
+                <span class="rounded-lg bg-cyan-50 px-2.5 py-1 font-semibold text-cyan-700">
+                  {{ ord.code }}
+                </span>
+              }
+            </div>
+
+            @if (vehicle.status !== 'EN_RUTA') {
+              <div class="mt-3 flex justify-end">
+                <button
+                  type="button"
+                  (click)="toggleVehicleMaintenance(vehicle)"
+                  class="cursor-pointer rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-[#1A1A1A] hover:border-blue-300 hover:text-blue-600"
+                >
+                  {{ vehicle.status === 'DISPONIBLE' ? 'Taller' : 'Habilitar' }}
+                </button>
+              </div>
+            }
+          </article>
+        } @empty {
+          <div
+            appMotionFade
+            class="col-span-full rounded-2xl border border-dashed border-slate-200 py-10 text-center text-xs text-[#6C7A89]"
+          >
+            Sin camiones. Usa <strong class="text-[#1A1A1A]">+ Camión</strong> para registrar uno.
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Modal: Nuevo Conductor -->
+@if (showDriverModal()) {
+  <div
+    appMotionBackdrop
+    class="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1528]/50 p-4 backdrop-blur-[2px]"
+    (click)="showDriverModal.set(false)"
+  >
+    <div
+      appMotionModal
+      class="w-full max-w-md rounded-[24px] bg-white p-6 shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 class="text-base font-bold text-[#1A1A1A]">Nuevo Conductor</h2>
+      <form [formGroup]="driverForm" (ngSubmit)="submitDriver()" class="mt-4 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-[#1A1A1A]">Nombre Completo *</label>
+          <input
+            type="text"
+            formControlName="fullName"
+            placeholder="Ej. Juan Pérez"
+            class="mt-1 w-full rounded-2xl border border-slate-200 bg-[#F8F9FA] px-3.5 py-2 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
+          />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[#1A1A1A]">RUT *</label>
+            <input
+              type="text"
+              formControlName="rut"
+              placeholder="16.123.456-7"
+              class="mt-1 w-full rounded-2xl border border-slate-200 bg-[#F8F9FA] px-3.5 py-2 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#1A1A1A]">Teléfono *</label>
+            <input
+              type="text"
+              formControlName="phone"
+              placeholder="+56 9 8765 4321"
+              class="mt-1 w-full rounded-2xl border border-slate-200 bg-[#F8F9FA] px-3.5 py-2 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[#1A1A1A]">Licencia *</label>
+            <input
+              type="text"
+              formControlName="licenseClass"
+              class="mt-1 w-full rounded-2xl border border-slate-200 bg-[#F8F9FA] px-3.5 py-2 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#1A1A1A]">Vencimiento *</label>
+            <input
+              type="date"
+              formControlName="licenseExpiry"
+              class="mt-1 w-full rounded-2xl border border-slate-200 bg-[#F8F9FA] px-3.5 py-2 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            (click)="showDriverModal.set(false)"
+            class="cursor-pointer rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-[#6C7A89]"
+          >
+            Cancelar
+          </button>
+          <button
+            appMotionTap
+            type="submit"
+            [disabled]="driverForm.invalid"
+            class="cursor-pointer rounded-full bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            Guardar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Modal: Nuevo Vehículo -->
+@if (showVehicleModal()) {
+  <div
+    appMotionBackdrop
+    class="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1528]/50 p-4 backdrop-blur-[2px]"
+    (click)="showVehicleModal.set(false)"
+  >
+    <div
+      appMotionModal
+      class="w-full max-w-md rounded-[24px] bg-white p-6 shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <h2 class="text-base font-bold text-[#1A1A1A]">Nuevo Camión</h2>
+      <form [formGroup]="vehicleForm" (ngSubmit)="submitVehicle()" class="mt-4 space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-[#1A1A1A]">Patente *</label>
+            <input
+              type="text"
+              formControlName="plate"
+              placeholder="WXYZ-99"
+              class="mt-1 w-full rounded-2xl border border-slate-200 bg-[#F8F9FA] px-3.5 py-2 text-sm uppercase focus:border-blue-500 focus:bg-white focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#1A1A1A]">Capacidad (t) *</label>
+            <input
+              type="number"
+              min="1"
+              formControlName="capacityTons"
+              class="mt-1 w-full rounded-2xl border border-slate-200 bg-[#F8F9FA] px-3.5 py-2 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#1A1A1A]">Marca / Modelo *</label>
+          <input
+            type="text"
+            formControlName="brandModel"
+            placeholder="Ej. Volvo FH 540"
+            class="mt-1 w-full rounded-2xl border border-slate-200 bg-[#F8F9FA] px-3.5 py-2 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#1A1A1A]">Tipo *</label>
+          <input
+            type="text"
+            formControlName="type"
+            class="mt-1 w-full rounded-2xl border border-slate-200 bg-[#F8F9FA] px-3.5 py-2 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#1A1A1A]">Rev. Técnica *</label>
+          <input
+            type="date"
+            formControlName="technicalReviewExpiry"
+            class="mt-1 w-full rounded-2xl border border-slate-200 bg-[#F8F9FA] px-3.5 py-2 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            (click)="showVehicleModal.set(false)"
+            class="cursor-pointer rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-[#6C7A89]"
+          >
+            Cancelar
+          </button>
+          <button
+            appMotionTap
+            type="submit"
+            [disabled]="vehicleForm.invalid"
+            class="cursor-pointer rounded-full bg-[#0B1528] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-900 disabled:opacity-50"
+          >
+            Guardar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

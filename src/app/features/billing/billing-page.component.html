@@ -1,0 +1,443 @@
+<section class="space-y-5">
+  <!-- Banner de feedback -->
+  @if (feedbackMessage(); as msg) {
+    <div
+      appMotionFade
+      class="flex items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3"
+    >
+      <p class="text-xs font-medium text-blue-900">{{ msg }}</p>
+      <button
+        type="button"
+        (click)="feedbackMessage.set(null)"
+        class="cursor-pointer rounded-full px-2 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+      >
+        ✕
+      </button>
+    </div>
+  }
+
+  <!-- Fila superior estilo referencia -->
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <div
+      appMotionCard
+      [motionIndex]="0"
+      class="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0F62FE] to-[#0052CC] p-6 text-white shadow-md shadow-blue-600/20 lg:col-span-4"
+    >
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute -right-10 -bottom-10 h-36 w-36 rounded-full bg-white/10 blur-xl"
+      ></div>
+
+      <div class="relative z-10 flex items-center justify-between">
+        <p class="text-xs font-medium text-blue-100">Total Recaudado</p>
+        <span class="rounded-lg bg-white/20 px-2 py-0.5 text-[11px] font-semibold">
+          {{ billingStore.summary().collectionRate }}%
+        </span>
+      </div>
+      <p class="relative z-10 mt-2 text-3xl font-bold tracking-tight">
+        {{ billingStore.summary().totalCollected | currency: 'USD' : 'symbol' : '1.0-0' }}
+      </p>
+      <div class="relative z-10 mt-4 h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+        <div
+          class="h-full rounded-full bg-cyan-300 transition-all"
+          [style.width.%]="billingStore.summary().collectionRate"
+        ></div>
+      </div>
+      <p class="relative z-10 mt-2 text-[11px] text-blue-100">
+        Facturado: {{ billingStore.summary().totalInvoiced | currency: 'USD' : 'symbol' : '1.0-0' }}
+      </p>
+    </div>
+
+    <div
+      appMotionCard
+      [motionIndex]="1"
+      [motionInteractive]="false"
+      class="flex flex-col justify-between rounded-[24px] border border-slate-100 bg-white p-6 shadow-xs lg:col-span-8"
+    >
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-[#1A1A1A]">Balance Financiero</h2>
+        <span class="rounded-full bg-[#F8F9FA] px-3 py-1 text-[11px] font-medium text-[#6C7A89]">
+          {{ billingStore.summary().paidInvoicesCount }} pagadas · {{ billingStore.summary().pendingInvoicesCount }} con saldo
+        </span>
+      </div>
+
+      <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div class="rounded-2xl bg-[#F8F9FA] p-4">
+          <span class="text-xs text-[#6C7A89]">Por Cobrar</span>
+          <p class="mt-2 text-2xl font-bold tracking-tight text-[#1A1A1A]">
+            {{ billingStore.summary().totalPending | currency: 'USD' : 'symbol' : '1.0-0' }}
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-[#F8F9FA] p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-[#6C7A89]">Por Facturar</span>
+            <span class="rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600">
+              POD
+            </span>
+          </div>
+          <p class="mt-2 text-2xl font-bold tracking-tight text-[#1A1A1A]">
+            {{ ordersStore.billableOrders().length }}
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-[#F8F9FA] p-4">
+          <span class="text-xs text-[#6C7A89]">Facturas</span>
+          <p class="mt-2 text-2xl font-bold tracking-tight text-[#1A1A1A]">
+            {{ billingStore.summary().invoiceCount }}
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Órdenes Entregadas Listas para Facturar -->
+  <div class="rounded-[24px] border border-slate-100 bg-white p-6 shadow-xs">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <h2 class="text-sm font-bold text-[#1A1A1A]">Listas para Facturar</h2>
+        <span class="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+          POD verificado
+        </span>
+      </div>
+
+      @if (selectedOrderIds().length > 0) {
+        <div class="flex items-center gap-3">
+          <span class="text-xs font-semibold text-[#1A1A1A]">
+            {{ selectedTotalAmount() | currency: 'USD' : 'symbol' : '1.0-0' }}
+          </span>
+          <button
+            appMotionTap
+            type="button"
+            (click)="emitConsolidatedInvoice()"
+            class="cursor-pointer rounded-full bg-blue-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+          >
+            Emitir ({{ selectedOrderIds().length }})
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="mt-4 overflow-x-auto">
+      <table class="w-full min-w-[740px] border-collapse text-left">
+        <thead>
+          <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-[#6C7A89]">
+            <th class="w-10 pb-3 pr-3">Sel.</th>
+            <th class="pb-3 pr-4">Orden</th>
+            <th class="pb-3 pr-4">Empresa</th>
+            <th class="pb-3 pr-4">Ruta</th>
+            <th class="pb-3 pr-4">POD</th>
+            <th class="pb-3 pr-4 text-right">Monto</th>
+            <th class="pb-3 text-right"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-sm">
+          @for (order of ordersStore.billableOrders(); track order.id) {
+            @let selectable = isOrderSelectable(order);
+            <tr class="transition-colors hover:bg-[#F8F9FA]/80" [class.opacity-45]="!selectable">
+              <td class="py-3.5 pr-3">
+                <input
+                  type="checkbox"
+                  [checked]="isOrderSelected(order.id)"
+                  [disabled]="!selectable"
+                  (change)="toggleOrderSelection(order)"
+                  class="h-4 w-4 cursor-pointer accent-blue-600 disabled:cursor-not-allowed"
+                />
+              </td>
+              <td class="py-3.5 pr-4">
+                <button
+                  type="button"
+                  (click)="detailOrderId.set(order.id)"
+                  class="cursor-pointer font-bold text-blue-600 hover:underline"
+                >
+                  {{ order.code }}
+                </button>
+              </td>
+              <td class="py-3.5 pr-4 font-semibold text-[#1A1A1A]">{{ order.clientName }}</td>
+              <td class="py-3.5 pr-4 text-xs text-[#6C7A89]">
+                {{ order.origin }} → {{ order.destination }}
+              </td>
+              <td class="py-3.5 pr-4">
+                <span class="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">
+                  {{ order.podReference?.code }}
+                </span>
+              </td>
+              <td class="py-3.5 pr-4 text-right font-bold text-[#1A1A1A]">
+                {{ order.freightAmount | currency: 'USD' : 'symbol' : '1.0-0' }}
+              </td>
+              <td class="py-3.5 text-right">
+                <button
+                  appMotionTap
+                  type="button"
+                  (click)="emitSingleInvoice(order)"
+                  class="cursor-pointer rounded-full bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                >
+                  Facturar
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="py-8 text-center text-xs text-[#6C7A89]">
+                Sin órdenes entregadas pendientes de facturación.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Facturas Emitidas -->
+  <div class="rounded-[24px] border border-slate-100 bg-white p-6 shadow-xs">
+    <h2 class="text-sm font-bold text-[#1A1A1A]">Facturas Emitidas</h2>
+
+    <div class="mt-4 overflow-x-auto">
+      <table class="w-full min-w-[840px] border-collapse text-left">
+        <thead>
+          <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-[#6C7A89]">
+            <th class="pb-3 pr-4">Folio</th>
+            <th class="pb-3 pr-4">Empresa</th>
+            <th class="pb-3 pr-4">Órdenes</th>
+            <th class="pb-3 pr-4 text-right">Total</th>
+            <th class="pb-3 pr-4 text-right">Abonado</th>
+            <th class="pb-3 pr-4 text-right">Saldo</th>
+            <th class="pb-3 pr-4">Estado</th>
+            <th class="pb-3 text-right"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-sm">
+          @for (invoice of billingStore.invoices(); track invoice.id) {
+            @let status = billingStore.getInvoiceStatus(invoice);
+            @let pending = billingStore.getPendingBalance(invoice);
+            @let progress = getProgressPercent(invoice);
+            <tr class="transition-colors hover:bg-[#F8F9FA]/80">
+              <td class="py-3.5 pr-4">
+                <p class="font-bold text-[#1A1A1A]">{{ invoice.folio }}</p>
+                <p class="text-[11px] text-[#6C7A89]">{{ invoice.issuedAt | date: 'dd/MM/yyyy' }}</p>
+              </td>
+              <td class="py-3.5 pr-4 font-semibold text-[#1A1A1A]">{{ invoice.clientName }}</td>
+              <td class="py-3.5 pr-4">
+                <div class="flex flex-wrap gap-1">
+                  @for (code of getOrderCodes(invoice.orderIds); track code) {
+                    <span class="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                      {{ code }}
+                    </span>
+                  }
+                </div>
+              </td>
+              <td class="py-3.5 pr-4 text-right font-bold text-[#1A1A1A]">
+                {{ invoice.totalAmount | currency: 'USD' : 'symbol' : '1.0-0' }}
+              </td>
+              <td class="py-3.5 pr-4 text-right font-semibold text-emerald-700">
+                {{ invoice.paidAmount | currency: 'USD' : 'symbol' : '1.0-0' }}
+              </td>
+              <td class="py-3.5 pr-4 text-right font-bold" [class]="pending > 0 ? 'text-[#1A1A1A]' : 'text-slate-400'">
+                {{ pending | currency: 'USD' : 'symbol' : '1.0-0' }}
+              </td>
+              <td class="py-3.5 pr-4">
+                <div class="flex flex-col gap-1">
+                  <app-status-badge [status]="status" />
+                  <div class="h-1 w-24 overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      class="h-full rounded-full"
+                      [class]="status === 'PAGADA' ? 'bg-emerald-500' : 'bg-blue-600'"
+                      [style.width.%]="progress"
+                    ></div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-3.5 text-right">
+                <button
+                  appMotionTap
+                  type="button"
+                  (click)="openPaymentsModal(invoice)"
+                  class="cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors"
+                  [class]="
+                    pending > 0
+                      ? 'bg-[#0B1528] text-white hover:bg-slate-900'
+                      : 'bg-[#F8F9FA] text-[#6C7A89] hover:text-[#1A1A1A]'
+                  "
+                >
+                  {{ pending > 0 ? 'Abonar' : 'Abonos' }} ({{ invoice.payments.length }})
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8" class="py-8 text-center text-xs text-[#6C7A89]">
+                Sin facturas emitidas.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Modal: Gestión de Abonos -->
+@if (activeInvoice(); as invoice) {
+  <div
+    appMotionBackdrop
+    class="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1528]/50 p-4 backdrop-blur-[2px]"
+    (click)="activeInvoiceId.set(null)"
+  >
+    <div
+      appMotionModal
+      class="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-[24px] bg-white shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-start justify-between border-b border-slate-100 px-6 py-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-bold text-blue-600">{{ invoice.folio }}</span>
+            <app-status-badge [status]="billingStore.getInvoiceStatus(invoice)" />
+          </div>
+          <h2 class="mt-0.5 text-base font-bold text-[#1A1A1A]">{{ invoice.clientName }}</h2>
+        </div>
+        <button
+          type="button"
+          (click)="activeInvoiceId.set(null)"
+          class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#F8F9FA] text-slate-500 hover:bg-slate-200"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+        <div class="grid grid-cols-3 gap-3 rounded-2xl bg-[#F8F9FA] p-3.5 text-center">
+          <div>
+            <p class="text-[11px] text-[#6C7A89]">Total</p>
+            <p class="mt-0.5 text-sm font-bold text-[#1A1A1A]">
+              {{ invoice.totalAmount | currency: 'USD' : 'symbol' : '1.0-0' }}
+            </p>
+          </div>
+          <div>
+            <p class="text-[11px] text-[#6C7A89]">Abonado</p>
+            <p class="mt-0.5 text-sm font-bold text-emerald-700">
+              {{ invoice.paidAmount | currency: 'USD' : 'symbol' : '1.0-0' }}
+            </p>
+          </div>
+          <div>
+            <p class="text-[11px] text-[#6C7A89]">Saldo</p>
+            <p class="mt-0.5 text-sm font-bold text-blue-600">
+              {{ activeInvoicePending() | currency: 'USD' : 'symbol' : '1.0-0' }}
+            </p>
+          </div>
+        </div>
+
+        @if (activeInvoicePending() > 0) {
+          <form
+            [formGroup]="paymentForm"
+            (ngSubmit)="submitPayment()"
+            class="space-y-3 rounded-2xl border border-blue-100 bg-blue-50/35 p-4"
+          >
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-bold text-[#1A1A1A]">Nuevo Abono</p>
+              <button
+                type="button"
+                (click)="fillFullBalance()"
+                class="cursor-pointer text-xs font-semibold text-blue-600 hover:underline"
+              >
+                Saldar total
+              </button>
+            </div>
+
+            @if (paymentError(); as err) {
+              <p class="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                {{ err }}
+              </p>
+            }
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label class="block text-xs font-semibold text-[#1A1A1A]">Monto ($) *</label>
+                <input
+                  type="number"
+                  min="1"
+                  [max]="activeInvoicePending()"
+                  formControlName="amount"
+                  class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#1A1A1A]">Medio *</label>
+                <select
+                  formControlName="method"
+                  class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                >
+                  @for (method of paymentMethods; track method) {
+                    <option [value]="method">{{ method }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label class="block text-xs font-semibold text-[#1A1A1A]">Comprobante *</label>
+                <input
+                  type="text"
+                  formControlName="reference"
+                  placeholder="TRF-994120"
+                  class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm uppercase focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#1A1A1A]">Fecha *</label>
+                <input
+                  type="date"
+                  formControlName="date"
+                  class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div class="flex justify-end pt-1">
+              <button
+                appMotionTap
+                type="submit"
+                [disabled]="paymentForm.invalid"
+                class="cursor-pointer rounded-full bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                Registrar Abono
+              </button>
+            </div>
+          </form>
+        } @else {
+          <div class="rounded-2xl bg-emerald-50 p-3 text-center text-xs font-semibold text-emerald-800">
+            Factura pagada al 100%.
+          </div>
+        }
+
+        <div>
+          <h3 class="text-[11px] font-semibold uppercase tracking-wide text-[#6C7A89]">
+            Abonos ({{ invoice.payments.length }})
+          </h3>
+          <div class="mt-2 space-y-2">
+            @for (payment of invoice.payments; track payment.id) {
+              <div class="flex items-center justify-between rounded-xl border border-slate-100 bg-white px-3.5 py-2.5">
+                <div>
+                  <p class="text-xs font-bold text-[#1A1A1A]">
+                    {{ payment.method }} · {{ payment.reference }}
+                  </p>
+                  <p class="text-[11px] text-[#6C7A89]">{{ payment.date }}</p>
+                </div>
+                <span class="text-sm font-bold text-emerald-700">
+                  +{{ payment.amount | currency: 'USD' : 'symbol' : '1.0-0' }}
+                </span>
+              </div>
+            } @empty {
+              <p class="rounded-xl bg-[#F8F9FA] py-5 text-center text-xs text-[#6C7A89]">
+                Sin abonos registrados.
+              </p>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<app-order-detail-drawer [order]="detailOrder()" (closed)="detailOrderId.set(null)" />

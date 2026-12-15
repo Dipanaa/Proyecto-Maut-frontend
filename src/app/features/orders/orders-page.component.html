@@ -1,0 +1,412 @@
+<section class="space-y-5">
+  <!-- Banner post-creación -->
+  @if (recentCreatedCode(); as createdCode) {
+    <div
+      appMotionFade
+      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3"
+    >
+      <p class="text-xs font-medium text-blue-900">
+        Orden <span class="font-bold">{{ createdCode }}</span> creada en borrador.
+      </p>
+      <div class="flex items-center gap-2">
+        <a
+          appMotionTap
+          routerLink="/dispatch"
+          class="rounded-full bg-[#0B1528] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-slate-900"
+        >
+          Asignar en Despacho →
+        </a>
+        <button
+          type="button"
+          (click)="recentCreatedCode.set(null)"
+          class="cursor-pointer rounded-full px-2 py-1 text-xs text-blue-700 hover:bg-blue-100"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Fila superior estilo referencia: Hero Card azul + Tarjeta agrupada de métricas -->
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <!-- Hero Card Azul (estilo Total Balance de la referencia) -->
+    <div
+      appMotionCard
+      [motionIndex]="0"
+      class="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0F62FE] to-[#0052CC] p-6 text-white shadow-md shadow-blue-600/15 lg:col-span-4"
+    >
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute -right-10 -bottom-10 h-36 w-36 rounded-full bg-white/10 blur-xl"
+      ></div>
+
+      <div class="relative z-10 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-medium text-blue-100">Fletes Comprometidos</p>
+          <p class="mt-2 text-3xl font-bold tracking-tight">
+            {{ ordersStore.stats().totalFreight | currency: 'USD' : 'symbol' : '1.0-0' }}
+          </p>
+        </div>
+        <button
+          appMotionTap
+          type="button"
+          aria-label="Nueva orden"
+          (click)="openCreateModal()"
+          class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white text-[#0B1528] shadow-sm hover:bg-blue-50"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" d="M10 4v12M4 10h12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="relative z-10 mt-5 flex items-center gap-2.5">
+        <button
+          appMotionTap
+          type="button"
+          (click)="openCreateModal()"
+          class="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#1A1A1A] shadow-sm transition-colors hover:bg-blue-50"
+        >
+          <span>Nueva Orden</span>
+          <span class="flex h-4 w-4 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white">+</span>
+        </button>
+        <a
+          appMotionTap
+          routerLink="/dispatch"
+          class="flex flex-1 items-center justify-center gap-1 rounded-full bg-[#0B1528] px-4 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-slate-900"
+        >
+          <span>Despacho</span>
+          <span>↗</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Tarjeta agrupada de resumen (estilo AI Enhancements de la referencia) -->
+    <div
+      appMotionCard
+      [motionIndex]="1"
+      [motionInteractive]="false"
+      class="flex flex-col justify-between rounded-[24px] border border-slate-100 bg-white p-6 shadow-xs lg:col-span-8"
+    >
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-[#1A1A1A]">Resumen Operativo</h2>
+        <span class="rounded-full bg-[#F8F9FA] px-3 py-1 text-[11px] font-medium text-[#6C7A89]">
+          Viáticos est. {{ ordersStore.stats().totalEstimatedAllowance | currency: 'USD' : 'symbol' : '1.0-0' }}
+        </span>
+      </div>
+
+      <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div class="rounded-2xl bg-[#F8F9FA] p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-[#6C7A89]">Borrador</span>
+            <span class="rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600">
+              Sin flota
+            </span>
+          </div>
+          <p class="mt-2 text-2xl font-bold tracking-tight text-[#1A1A1A]">
+            {{ ordersStore.stats().draft }}
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-[#F8F9FA] p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-[#6C7A89]">En Curso</span>
+            <span class="rounded-md bg-cyan-50 px-2 py-0.5 text-[10px] font-semibold text-cyan-700">
+              Ruta
+            </span>
+          </div>
+          <p class="mt-2 text-2xl font-bold tracking-tight text-[#1A1A1A]">
+            {{
+              ordersStore.stats().assigned +
+                ordersStore.stats().inTransit +
+                ordersStore.stats().incident
+            }}
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-[#F8F9FA] p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-[#6C7A89]">Entregadas</span>
+            <span class="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+              POD
+            </span>
+          </div>
+          <p class="mt-2 text-2xl font-bold tracking-tight text-[#1A1A1A]">
+            {{ ordersStore.stats().delivered }}
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabla de órdenes -->
+  <div class="rounded-[24px] border border-slate-100 bg-white p-6 shadow-xs">
+    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex flex-wrap items-center gap-1.5">
+        @for (filter of statusFilters; track filter.value) {
+          <button
+            type="button"
+            (click)="setStatusFilter(filter.value)"
+            class="cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors"
+            [class]="
+              selectedStatus() === filter.value
+                ? 'bg-[#0B1528] text-white'
+                : 'bg-[#F8F9FA] text-[#6C7A89] hover:bg-blue-50 hover:text-blue-600'
+            "
+          >
+            {{ filter.label }}
+          </button>
+        }
+      </div>
+
+      <input
+        type="text"
+        [value]="searchTerm()"
+        (input)="onSearchChange($event)"
+        placeholder="Filtrar código, empresa o ruta..."
+        class="w-full rounded-full border border-slate-200/80 bg-[#F8F9FA] px-4 py-1.5 text-xs text-[#1A1A1A] placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none lg:w-72"
+      />
+    </div>
+
+    <div class="mt-5 overflow-x-auto">
+      <table class="w-full min-w-[860px] border-collapse text-left">
+        <thead>
+          <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-[#6C7A89]">
+            <th class="pb-3 pr-4">Orden</th>
+            <th class="pb-3 pr-4">Empresa</th>
+            <th class="pb-3 pr-4">Ruta</th>
+            <th class="pb-3 pr-4">Productos</th>
+            <th class="pb-3 pr-4 text-right">Viático</th>
+            <th class="pb-3 pr-4 text-right">Flete</th>
+            <th class="pb-3 pr-4">Operación</th>
+            <th class="pb-3 pr-4">Cobro</th>
+            <th class="pb-3 text-right"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-sm">
+          @for (order of filteredOrders(); track order.id) {
+            <tr class="transition-colors hover:bg-[#F8F9FA]/80">
+              <td class="py-3.5 pr-4">
+                <p class="font-bold text-blue-600">{{ order.code }}</p>
+                <p class="text-[11px] text-[#6C7A89]">{{ order.createdAt | date: 'dd/MM/yyyy' }}</p>
+              </td>
+              <td class="py-3.5 pr-4">
+                <p class="font-semibold text-[#1A1A1A]">{{ order.clientName }}</p>
+                @if (order.vehiclePlate) {
+                  <p class="text-[11px] text-[#6C7A89]">{{ order.vehiclePlate }}</p>
+                }
+              </td>
+              <td class="py-3.5 pr-4 text-xs">
+                <span class="font-medium text-[#1A1A1A]">{{ order.origin }}</span>
+                <span class="mx-1 text-slate-400">→</span>
+                <span class="text-[#6C7A89]">{{ order.destination }}</span>
+              </td>
+              <td class="py-3.5 pr-4">
+                <div class="flex flex-wrap gap-1">
+                  @for (prod of order.products.slice(0, 2); track prod.id) {
+                    <span class="rounded-md bg-[#F8F9FA] px-2 py-0.5 text-[11px] font-medium text-[#1A1A1A]">
+                      {{ prod.quantity }} {{ prod.unit }} · {{ prod.name }}
+                    </span>
+                  }
+                  @if (order.products.length > 2) {
+                    <span class="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-600">
+                      +{{ order.products.length - 2 }}
+                    </span>
+                  }
+                </div>
+              </td>
+              <td class="py-3.5 pr-4 text-right text-xs font-medium text-[#6C7A89]">
+                {{ order.estimatedAllowance | currency: 'USD' : 'symbol' : '1.0-0' }}
+              </td>
+              <td class="py-3.5 pr-4 text-right font-bold text-[#1A1A1A]">
+                {{ order.freightAmount | currency: 'USD' : 'symbol' : '1.0-0' }}
+              </td>
+              <td class="py-3.5 pr-4">
+                <app-status-badge [status]="order.operationalStatus" />
+              </td>
+              <td class="py-3.5 pr-4">
+                <app-status-badge [status]="order.billingStatus" />
+              </td>
+              <td class="py-3.5 text-right">
+                <button
+                  type="button"
+                  (click)="openDetail(order.id)"
+                  class="cursor-pointer rounded-full bg-[#F8F9FA] px-3 py-1.5 text-xs font-semibold text-[#1A1A1A] transition-colors hover:bg-blue-50 hover:text-blue-700"
+                >
+                  Ver
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="9" class="py-12 text-center text-xs text-[#6C7A89]">
+                Sin órdenes registradas. Usa <strong class="text-blue-600">Nueva Orden</strong> para comenzar.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Modal: Nueva Orden de Transporte -->
+@if (showCreateModal()) {
+  <div
+    appMotionBackdrop
+    class="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1528]/50 p-4 backdrop-blur-[2px]"
+    (click)="closeCreateModal()"
+  >
+    <div
+      appMotionModal
+      class="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[24px] bg-white shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+        <h2 class="text-base font-bold text-[#1A1A1A]">Nueva Orden</h2>
+        <button
+          type="button"
+          (click)="closeCreateModal()"
+          class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#F8F9FA] text-slate-500 hover:bg-slate-200"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form
+        [formGroup]="orderForm"
+        (ngSubmit)="submitOrder()"
+        class="flex-1 space-y-4 overflow-y-auto px-6 py-5"
+      >
+        <div>
+          <label class="block text-xs font-semibold text-[#1A1A1A]">Empresa *</label>
+          <input
+            type="text"
+            formControlName="clientName"
+            placeholder="Ej. Agroindustrial Sur S.A."
+            class="mt-1 w-full rounded-2xl border border-slate-200/80 bg-[#F8F9FA] px-4 py-2.5 text-sm text-[#1A1A1A] focus:border-blue-500 focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="block text-xs font-semibold text-[#1A1A1A]">Inicio *</label>
+            <input
+              type="text"
+              formControlName="origin"
+              placeholder="Origen"
+              class="mt-1 w-full rounded-2xl border border-slate-200/80 bg-[#F8F9FA] px-4 py-2.5 text-sm text-[#1A1A1A] focus:border-blue-500 focus:bg-white focus:outline-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#1A1A1A]">Destino *</label>
+            <input
+              type="text"
+              formControlName="destination"
+              placeholder="Destino"
+              class="mt-1 w-full rounded-2xl border border-slate-200/80 bg-[#F8F9FA] px-4 py-2.5 text-sm text-[#1A1A1A] focus:border-blue-500 focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="block text-xs font-semibold text-[#1A1A1A]">Viático Estimado ($) *</label>
+            <input
+              type="number"
+              min="0"
+              formControlName="estimatedAllowance"
+              class="mt-1 w-full rounded-2xl border border-slate-200/80 bg-[#F8F9FA] px-4 py-2.5 text-sm text-[#1A1A1A] focus:border-blue-500 focus:bg-white focus:outline-none"
+            />
+            <p class="mt-1 text-[10px] text-blue-600">GPS / rutas calcularán el real</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#1A1A1A]">Flete Pactado ($) *</label>
+            <input
+              type="number"
+              min="1"
+              formControlName="freightAmount"
+              class="mt-1 w-full rounded-2xl border border-slate-200/80 bg-[#F8F9FA] px-4 py-2.5 text-sm text-[#1A1A1A] focus:border-blue-500 focus:bg-white focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <!-- Productos variables -->
+        <div class="rounded-2xl bg-[#F8F9FA] p-4">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold text-[#1A1A1A]">Productos *</p>
+            <button
+              type="button"
+              (click)="addProductRow()"
+              class="cursor-pointer rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+            >
+              + Agregar
+            </button>
+          </div>
+
+          <div formArrayName="products" class="mt-3 space-y-2.5">
+            @for (group of productsArray.controls; track group; let i = $index) {
+              <div
+                appMotionFade
+                [formGroupName]="i"
+                class="grid grid-cols-1 gap-2 rounded-xl bg-white p-2.5 sm:grid-cols-12"
+              >
+                <input
+                  type="text"
+                  formControlName="name"
+                  placeholder="Producto"
+                  class="rounded-xl border border-slate-200/80 bg-[#F8F9FA] px-3 py-1.5 text-xs focus:border-blue-500 focus:bg-white focus:outline-none sm:col-span-5"
+                />
+                <input
+                  type="number"
+                  min="1"
+                  formControlName="quantity"
+                  placeholder="Cant."
+                  class="rounded-xl border border-slate-200/80 bg-[#F8F9FA] px-3 py-1.5 text-xs focus:border-blue-500 focus:bg-white focus:outline-none sm:col-span-2"
+                />
+                <select
+                  formControlName="unit"
+                  class="rounded-xl border border-slate-200/80 bg-[#F8F9FA] px-2.5 py-1.5 text-xs focus:border-blue-500 focus:bg-white focus:outline-none sm:col-span-3"
+                >
+                  @for (unit of productUnits; track unit) {
+                    <option [value]="unit">{{ unit }}</option>
+                  }
+                </select>
+                <div class="flex items-center justify-end sm:col-span-2">
+                  <button
+                    type="button"
+                    [disabled]="productsArray.length <= 1"
+                    (click)="removeProductRow(i)"
+                    class="cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-30"
+                  >
+                    Quitar
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+          <button
+            type="button"
+            (click)="closeCreateModal()"
+            class="cursor-pointer rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-[#6C7A89]"
+          >
+            Cancelar
+          </button>
+          <button
+            appMotionTap
+            type="submit"
+            [disabled]="orderForm.invalid"
+            class="cursor-pointer rounded-full bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            Guardar Orden
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<app-order-detail-drawer [order]="selectedOrder()" (closed)="closeDetail()" />

@@ -1,0 +1,517 @@
+<div class="flex min-h-screen bg-[#F8F9FA] font-sans text-[#1A1A1A]">
+  <!-- Backdrop móvil -->
+  @if (mobileMenuOpen()) {
+    <div
+      appMotionBackdrop
+      class="fixed inset-0 z-30 bg-[#0B1528]/40 lg:hidden"
+      (click)="closeMobileMenu()"
+    ></div>
+  }
+
+  <!-- Sidebar (estilo referencia: marca + tarjeta de perfil + menú principal + preferencias) -->
+  <aside
+    class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#EFEFEF] bg-[#F8F9FA] px-4 py-5 transition-transform duration-200 lg:static lg:translate-x-0"
+    [class]="mobileMenuOpen() ? 'translate-x-0' : '-translate-x-full'"
+  >
+    <!-- Brand -->
+    <div class="flex items-center justify-between px-1.5">
+      <div class="flex items-center gap-2.5">
+        <div
+          class="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#0F62FE] to-[#0052CC] text-white shadow-sm shadow-blue-600/20"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M3 7h11v9H3V7Zm11 3h4l3 3v3h-7v-6ZM7.5 18.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"
+            />
+          </svg>
+        </div>
+        <span class="text-base font-bold tracking-tight text-[#1A1A1A]">MauT</span>
+      </div>
+
+      <button
+        type="button"
+        aria-label="Cerrar menú"
+        (click)="closeMobileMenu()"
+        class="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-white lg:hidden"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- Perfil posicionado exactamente bajo el logo (como la referencia) -->
+    <div class="relative mt-5">
+      <button
+        appMotionTap
+        type="button"
+        (click)="toggleSidebarProfileMenu()"
+        class="flex w-full cursor-pointer items-center justify-between rounded-2xl border border-slate-200/70 bg-white px-3 py-2.5 text-left shadow-2xs transition-colors hover:border-blue-200"
+      >
+        <div class="flex min-w-0 items-center gap-2.5">
+          <div
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0F62FE] to-[#0B1528] text-xs font-bold text-white"
+          >
+            {{ activeProfile().initials }}
+          </div>
+          <div class="min-w-0">
+            <p class="truncate text-xs font-semibold text-[#1A1A1A]">{{ activeProfile().name }}</p>
+            <p class="truncate text-[11px] text-[#6C7A89]">{{ activeProfile().accountType }}</p>
+          </div>
+        </div>
+        <svg
+          class="h-4 w-4 shrink-0 text-slate-400 transition-transform"
+          [class.rotate-180]="sidebarProfileMenuOpen()"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" d="m6 8 4 4 4-4" />
+        </svg>
+      </button>
+
+      <!-- Menú desplegable de perfil -->
+      @if (sidebarProfileMenuOpen()) {
+        <div
+          appMotionFade
+          class="absolute left-0 right-0 z-50 mt-2 rounded-2xl border border-slate-100 bg-white p-2 shadow-xl"
+        >
+          <p class="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            Cambiar cuenta (Demo)
+          </p>
+          @for (acc of accountProfiles; track acc.accountType) {
+            <button
+              type="button"
+              (click)="selectDummyAccount(acc)"
+              class="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs transition-colors hover:bg-[#F8F9FA]"
+              [class]="activeProfile().accountType === acc.accountType ? 'bg-blue-50/70 font-semibold text-blue-700' : 'text-[#1A1A1A]'"
+            >
+              <div class="min-w-0">
+                <p class="truncate">{{ acc.name }}</p>
+                <p class="truncate text-[10px] text-[#6C7A89]">{{ acc.accountType }}</p>
+              </div>
+              @if (activeProfile().accountType === acc.accountType) {
+                <span class="h-1.5 w-1.5 rounded-full bg-blue-600"></span>
+              }
+            </button>
+          }
+
+          <div class="my-1.5 border-t border-slate-100"></div>
+
+          <button
+            type="button"
+            (click)="openSettings()"
+            class="flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-[#1A1A1A] hover:bg-[#F8F9FA]"
+          >
+            <span>Ajustes de cuenta</span>
+          </button>
+          <button
+            type="button"
+            (click)="sidebarProfileMenuOpen.set(false)"
+            class="flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50"
+          >
+            <span>Cerrar sesión</span>
+          </button>
+        </div>
+      }
+    </div>
+
+    <!-- MAIN MENU -->
+    <nav class="mt-6 flex-1 space-y-6" aria-label="Navegación principal">
+      <div class="space-y-1">
+        <p class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          Menú Principal
+        </p>
+
+        @for (item of navItems(); track item.route) {
+          <a
+            appMotionTap
+            [routerLink]="item.route"
+            routerLinkActive="bg-white text-[#1A1A1A] font-semibold shadow-2xs ring-1 ring-slate-200/70"
+            #rla="routerLinkActive"
+            (click)="closeMobileMenu()"
+            class="group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-[#6C7A89] transition-colors hover:bg-white/70 hover:text-blue-600"
+          >
+            <div class="flex items-center gap-3">
+              <span
+                class="flex h-5 w-5 items-center justify-center transition-colors"
+                [class]="rla.isActive ? 'text-blue-600' : 'text-slate-400 group-hover:text-blue-600'"
+              >
+                @switch (item.icon) {
+                  @case ('orders') {
+                    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2" />
+                    </svg>
+                  }
+                  @case ('dispatch') {
+                    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10Zm0-7a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+                    </svg>
+                  }
+                  @case ('fleet') {
+                    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h11v9H3V7Zm11 3h4l3 3v3h-7v-6ZM7.5 18.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
+                    </svg>
+                  }
+                  @case ('billing') {
+                    <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2Z" />
+                    </svg>
+                  }
+                }
+              </span>
+              <span>{{ item.label }}</span>
+            </div>
+
+            @if (item.badgeCount > 0) {
+              <span
+                class="rounded-md px-1.5 py-0.5 text-[11px] font-semibold"
+                [class]="
+                  item.badgeHighlight
+                    ? 'bg-blue-600 text-white'
+                    : rla.isActive
+                      ? 'bg-blue-50 text-blue-700'
+                      : 'bg-slate-200/70 text-slate-600'
+                "
+              >
+                {{ item.badgeCount }}
+              </span>
+            }
+          </a>
+        }
+      </div>
+
+      <!-- PREFERENCE (como la referencia) -->
+      <div class="space-y-1">
+        <p class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          Preferencias
+        </p>
+
+        <button
+          appMotionTap
+          type="button"
+          (click)="openSettings()"
+          class="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[#6C7A89] transition-colors hover:bg-white/70 hover:text-blue-600"
+        >
+          <svg class="h-[18px] w-[18px] text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065Z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+          </svg>
+          <span>Ajustes</span>
+        </button>
+
+        <button
+          appMotionTap
+          type="button"
+          (click)="openHelp()"
+          class="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[#6C7A89] transition-colors hover:bg-white/70 hover:text-blue-600"
+        >
+          <svg class="h-[18px] w-[18px] text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+          </svg>
+          <span>Centro de Ayuda</span>
+        </button>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- Contenido Principal -->
+  <div class="flex min-w-0 flex-1 flex-col bg-[#F8F9FA]">
+    <!-- Topbar minimalista (como la referencia) -->
+    <header
+      class="sticky top-0 z-20 flex items-center justify-between gap-4 bg-[#F8F9FA]/90 px-4 py-4 backdrop-blur-md sm:px-8"
+    >
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          aria-label="Abrir menú"
+          (click)="toggleMobileMenu()"
+          class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 lg:hidden"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-[#1A1A1A] leading-tight">
+            {{ headerMeta().title }}
+          </h1>
+          <p class="text-xs text-[#6C7A89]">{{ headerMeta().subtitle }}</p>
+        </div>
+      </div>
+
+      <!-- Barra derecha: Buscador + Ajustes + Ayuda + Avatar -->
+      <div class="flex items-center gap-2.5">
+        <div class="relative hidden w-60 md:block">
+          <svg
+            class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z" />
+          </svg>
+          <input
+            type="text"
+            placeholder="Buscar..."
+            class="w-full rounded-full border border-slate-200/80 bg-white py-1.5 pl-9 pr-12 text-xs text-[#1A1A1A] placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
+          />
+          <span
+            class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md bg-[#F8F9FA] px-1.5 py-0.5 text-[10px] font-medium text-slate-400 ring-1 ring-slate-200/80"
+          >
+            ⌘F
+          </span>
+        </div>
+
+        <button
+          appMotionTap
+          type="button"
+          aria-label="Abrir ajustes"
+          (click)="openSettings()"
+          class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-500 transition-colors hover:border-blue-200 hover:text-blue-600"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065Z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+          </svg>
+        </button>
+
+        <button
+          appMotionTap
+          type="button"
+          aria-label="Centro de ayuda"
+          (click)="openHelp()"
+          class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-500 transition-colors hover:border-blue-200 hover:text-blue-600"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+          </svg>
+        </button>
+
+        <!-- Avatar top-right (como la referencia) -->
+        <div class="relative">
+          <button
+            appMotionTap
+            type="button"
+            aria-label="Perfil de usuario"
+            (click)="toggleTopbarProfileMenu()"
+            class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-[#0F62FE] to-[#0B1528] text-xs font-bold text-white ring-2 ring-white shadow-sm"
+          >
+            {{ activeProfile().initials }}
+          </button>
+
+          @if (topbarProfileMenuOpen()) {
+            <div
+              appMotionFade
+              class="absolute right-0 z-50 mt-2 w-56 rounded-2xl border border-slate-100 bg-white p-2 shadow-xl"
+            >
+              <div class="px-3 py-2">
+                <p class="text-xs font-bold text-[#1A1A1A]">{{ activeProfile().name }}</p>
+                <p class="text-[11px] text-[#6C7A89]">{{ activeProfile().email }}</p>
+                <span class="mt-1 inline-block rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                  {{ activeProfile().role }}
+                </span>
+              </div>
+              <div class="my-1 border-t border-slate-100"></div>
+              <button
+                type="button"
+                (click)="openSettings()"
+                class="flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-[#1A1A1A] hover:bg-[#F8F9FA]"
+              >
+                <span>Perfil y Ajustes</span>
+                <span class="text-slate-400">→</span>
+              </button>
+              <button
+                type="button"
+                (click)="openHelp()"
+                class="flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-[#1A1A1A] hover:bg-[#F8F9FA]"
+              >
+                <span>Centro de Ayuda</span>
+                <span class="text-slate-400">?</span>
+              </button>
+              <button
+                type="button"
+                (click)="topbarProfileMenuOpen.set(false)"
+                class="flex w-full cursor-pointer items-center rounded-xl px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50"
+              >
+                Cerrar sesión
+              </button>
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 px-4 pb-8 pt-2 sm:px-8">
+      <div class="mx-auto max-w-7xl">
+        <router-outlet />
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Panel lateral de Ajustes y Perfil (Dummy) -->
+@if (settingsPanelOpen()) {
+  <div
+    appMotionBackdrop
+    class="fixed inset-0 z-50 flex justify-end bg-[#0B1528]/40 backdrop-blur-[2px]"
+    (click)="settingsPanelOpen.set(false)"
+  >
+    <aside
+      appMotionDrawer
+      class="flex h-full w-full max-w-md flex-col bg-white shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+        <div>
+          <h2 class="text-base font-bold text-[#1A1A1A]">Ajustes y Perfil</h2>
+          <p class="text-xs text-[#6C7A89]">Configuración visual del prototipo</p>
+        </div>
+        <button
+          appMotionTap
+          type="button"
+          (click)="settingsPanelOpen.set(false)"
+          class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#F8F9FA] text-slate-500 hover:bg-slate-200"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+        <!-- Tarjeta de perfil -->
+        <div class="flex items-center gap-3.5 rounded-2xl bg-[#F8F9FA] p-4">
+          <div
+            class="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#0F62FE] to-[#0B1528] text-sm font-bold text-white"
+          >
+            {{ activeProfile().initials }}
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-[#1A1A1A]">{{ activeProfile().name }}</p>
+            <p class="text-xs text-[#6C7A89]">{{ activeProfile().email }}</p>
+            <span class="mt-1 inline-block rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+              {{ activeProfile().role }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Toggles operativos -->
+        <div class="space-y-2.5">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Reglas Operativas
+          </p>
+
+          <label class="flex cursor-pointer items-center justify-between rounded-2xl border border-slate-100 p-3.5">
+            <div>
+              <p class="text-xs font-semibold text-[#1A1A1A]">Exigir código POD</p>
+              <p class="text-[11px] text-[#6C7A89]">Obligatorio al marcar entrega</p>
+            </div>
+            <input
+              type="checkbox"
+              [checked]="settingsState().requirePodOnDelivery"
+              (change)="toggleSetting('requirePodOnDelivery')"
+              class="h-4 w-4 accent-blue-600"
+            />
+          </label>
+
+          <label class="flex cursor-pointer items-center justify-between rounded-2xl border border-slate-100 p-3.5">
+            <div>
+              <p class="text-xs font-semibold text-[#1A1A1A]">Sincronizar Facturación</p>
+              <p class="text-[11px] text-[#6C7A89]">Actualiza estado financiero al emitir</p>
+            </div>
+            <input
+              type="checkbox"
+              [checked]="settingsState().billingAutoSync"
+              (change)="toggleSetting('billingAutoSync')"
+              class="h-4 w-4 accent-blue-600"
+            />
+          </label>
+
+          <label class="flex cursor-pointer items-center justify-between rounded-2xl border border-slate-100 p-3.5">
+            <div>
+              <p class="text-xs font-semibold text-[#1A1A1A]">Viático real por GPS</p>
+              <p class="text-[11px] text-[#6C7A89]">Integración de rutas (Próximamente)</p>
+            </div>
+            <input
+              type="checkbox"
+              [checked]="settingsState().gpsAllowanceEstimate"
+              (change)="toggleSetting('gpsAllowanceEstimate')"
+              class="h-4 w-4 accent-blue-600"
+            />
+          </label>
+
+          <label class="flex cursor-pointer items-center justify-between rounded-2xl border border-slate-100 p-3.5">
+            <div>
+              <p class="text-xs font-semibold text-[#1A1A1A]">Alertas de incidencias</p>
+              <p class="text-[11px] text-[#6C7A89]">Destacar alertas en Despacho</p>
+            </div>
+            <input
+              type="checkbox"
+              [checked]="settingsState().incidentAlerts"
+              (change)="toggleSetting('incidentAlerts')"
+              class="h-4 w-4 accent-blue-600"
+            />
+          </label>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-100 px-6 py-4">
+        <button
+          appMotionTap
+          type="button"
+          (click)="settingsPanelOpen.set(false)"
+          class="w-full cursor-pointer rounded-full bg-blue-600 py-2.5 text-xs font-semibold text-white hover:bg-blue-700"
+        >
+          Listo
+        </button>
+      </div>
+    </aside>
+  </div>
+}
+
+<!-- Modal Centro de Ayuda (Dummy) -->
+@if (helpModalOpen()) {
+  <div
+    appMotionBackdrop
+    class="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1528]/40 p-4 backdrop-blur-[2px]"
+    (click)="helpModalOpen.set(false)"
+  >
+    <div
+      appMotionModal
+      class="w-full max-w-md rounded-[24px] bg-white p-6 shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-[#1A1A1A]">Flujo Rápido MauT ERP</h2>
+        <button
+          type="button"
+          (click)="helpModalOpen.set(false)"
+          class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#F8F9FA] text-slate-500"
+        >
+          ✕
+        </button>
+      </div>
+
+      <ol class="mt-4 space-y-2.5 text-xs">
+        <li class="flex items-center gap-3 rounded-xl bg-[#F8F9FA] p-3">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 font-bold text-white">1</span>
+          <span><strong>Flota:</strong> Registra conductores y camiones.</span>
+        </li>
+        <li class="flex items-center gap-3 rounded-xl bg-[#F8F9FA] p-3">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 font-bold text-white">2</span>
+          <span><strong>Órdenes:</strong> Crea solicitudes con productos y viático.</span>
+        </li>
+        <li class="flex items-center gap-3 rounded-xl bg-[#F8F9FA] p-3">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 font-bold text-white">3</span>
+          <span><strong>Despacho:</strong> Asigna flota y entrega con código POD.</span>
+        </li>
+        <li class="flex items-center gap-3 rounded-xl bg-[#F8F9FA] p-3">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 font-bold text-white">4</span>
+          <span><strong>Facturación:</strong> Emite factura y registra abonos.</span>
+        </li>
+      </ol>
+    </div>
+  </div>
+}
