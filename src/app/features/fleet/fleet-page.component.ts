@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Driver, Vehicle } from '../../core/models/fleet.model';
 import { FleetStore } from '../../core/services/fleet.store';
 import { OrdersStore } from '../../core/services/orders.store';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
+import { DriverDetailDrawerComponent } from './driver-detail-drawer/driver-detail-drawer.component';
 import {
   MotionBackdropDirective,
   MotionCardDirective,
@@ -17,8 +19,10 @@ type FleetTab = 'drivers' | 'vehicles';
 @Component({
   selector: 'app-fleet-page',
   imports: [
+    CurrencyPipe,
     ReactiveFormsModule,
     StatusBadgeComponent,
+    DriverDetailDrawerComponent,
     MotionCardDirective,
     MotionModalDirective,
     MotionBackdropDirective,
@@ -36,6 +40,12 @@ export class FleetPageComponent {
   protected readonly activeTab = signal<FleetTab>('drivers');
   protected readonly showDriverModal = signal(false);
   protected readonly showVehicleModal = signal(false);
+  protected readonly selectedDriverId = signal<string | null>(null);
+
+  protected readonly selectedDriver = computed<Driver | null>(() => {
+    const id = this.selectedDriverId();
+    return id ? (this.fleetStore.getDriverById(id) ?? null) : null;
+  });
 
   protected readonly driverForm = this.fb.group({
     fullName: ['', [Validators.required, Validators.minLength(3)]],
@@ -57,7 +67,36 @@ export class FleetPageComponent {
     this.activeTab.set(tab);
   }
 
-  protected toggleDriverAvailability(driver: Driver): void {
+  protected openDriverDetail(driver: Driver): void {
+    this.selectedDriverId.set(driver.id);
+  }
+
+  protected getDriverStats(driverId: string): {
+    completedCount: number;
+    currentMonthPayout: number;
+  } {
+    const now = new Date();
+    const currentYearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const orders = this.ordersStore.getOrdersForDriver(driverId);
+
+    let completedCount = 0;
+    let currentMonthPayout = 0;
+
+    for (const order of orders) {
+      if (order.operationalStatus === 'ENTREGADA') {
+        completedCount++;
+      }
+      const orderMonth = this.ordersStore.getOrderReferenceDate(order).slice(0, 7);
+      if (orderMonth === currentYearMonth && this.ordersStore.isEligibleForDriverPayout(order)) {
+        currentMonthPayout += this.ordersStore.getDriverPayoutForOrder(order);
+      }
+    }
+
+    return { completedCount, currentMonthPayout };
+  }
+
+  protected toggleDriverAvailability(driver: Driver, event: Event): void {
+    event.stopPropagation();
     if (driver.status === 'EN_RUTA') return;
     const nextStatus = driver.status === 'DISPONIBLE' ? 'INACTIVO' : 'DISPONIBLE';
     this.fleetStore.setDriverStatus(driver.id, nextStatus);

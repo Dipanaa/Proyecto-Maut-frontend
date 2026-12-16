@@ -444,11 +444,18 @@
       </div>
 
       <form [formGroup]="podForm" (ngSubmit)="submitPod()" class="mt-4 space-y-3.5">
+        @if (podError(); as err) {
+          <div class="rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+            {{ err }}
+          </div>
+        }
+
         <div>
-          <label class="block text-xs font-semibold text-[#1A1A1A]">Código de Respaldo (POD) *</label>
+          <label class="block text-xs font-semibold text-[#1A1A1A]">Código de Respaldo Único (POD) *</label>
           <input
             type="text"
             formControlName="code"
+            (input)="podError.set(null)"
             placeholder="POD-2026-001"
             class="mt-1 w-full rounded-2xl border border-slate-200 bg-[#F8F9FA] px-4 py-2.5 text-sm font-semibold uppercase focus:border-blue-500 focus:bg-white focus:outline-none"
           />
@@ -462,6 +469,19 @@
             placeholder="Nombre de quien recibe"
             class="mt-1 w-full rounded-2xl border border-slate-200 bg-[#F8F9FA] px-4 py-2.5 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
           />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-[#1A1A1A]">Consumos / Viático Real ($) *</label>
+          <input
+            type="number"
+            min="0"
+            formControlName="actualAllowance"
+            class="mt-1 w-full rounded-2xl border border-slate-200 bg-[#F8F9FA] px-4 py-2.5 text-sm font-semibold focus:border-blue-500 focus:bg-white focus:outline-none"
+          />
+          <p class="mt-1 text-[11px] text-[#6C7A89]">
+            Base inicial a liquidar al chofer una vez que la OT sea facturada.
+          </p>
         </div>
 
         <div>

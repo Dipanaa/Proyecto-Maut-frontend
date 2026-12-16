@@ -3,6 +3,7 @@ import { INITIAL_ORDERS } from '../mocks/orders.dummy';
 import {
   BillingStatus,
   CreateOrderInput,
+  DriverExpense,
   OperationalStatus,
   OrderHistoryEntry,
   PodReference,
@@ -72,10 +73,49 @@ export class OrdersStore {
     return this._orders().find((o) => o.id === orderId);
   }
 
+  getOrdersForDriver(driverId: string): TransportOrder[] {
+    return this._orders().filter((o) => o.driverId === driverId);
+  }
+
   getActiveOrdersForDriver(driverId: string): TransportOrder[] {
     return this._orders().filter(
       (o) => o.driverId === driverId && ACTIVE_OPERATIONAL_STATUSES.has(o.operationalStatus),
     );
+  }
+
+  /** Verifica si un código POD ya fue registrado en otra orden (garantiza unicidad). */
+  isPodCodeTaken(podCode: string, excludeOrderId?: string): boolean {
+    const normalized = podCode.trim().toUpperCase();
+    if (!normalized) return false;
+    return this._orders().some(
+      (o) => o.id !== excludeOrderId && o.podReference?.code.toUpperCase() === normalized,
+    );
+  }
+
+  /**
+   * Determina si una OT está habilitada para pago al chofer:
+   * requiere entrega confirmada, código POD único registrado y orden facturada.
+   */
+  isEligibleForDriverPayout(order: TransportOrder): boolean {
+    return (
+      order.operationalStatus === 'ENTREGADA' &&
+      Boolean(order.podReference?.code?.trim()) &&
+      order.billingStatus !== 'NO_FACTURADA'
+    );
+  }
+
+  /** Calcula el monto total a pagar al chofer por una OT (consumos asociados o viático). */
+  getDriverPayoutForOrder(order: TransportOrder): number {
+    if (!this.isEligibleForDriverPayout(order)) return 0;
+    if (order.driverExpenses.length > 0) {
+      return order.driverExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+    }
+    return order.actualAllowance ?? order.estimatedAllowance;
+  }
+
+  /** Fecha de referencia para agrupar viajes por mes (fecha de entrega POD o creación). */
+  getOrderReferenceDate(order: TransportOrder): string {
+    return order.podReference?.deliveredAt ?? order.createdAt;
   }
 
   getActiveOrdersForVehicle(plate: string): TransportOrder[] {
@@ -98,6 +138,7 @@ export class OrdersStore {
       destination: input.destination.trim(),
       estimatedAllowance: Number(input.estimatedAllowance),
       actualAllowance: null,
+      driverExpenses: [],
       products: input.products.map((product, index) => ({
         id: `prod-${Date.now()}-${index + 1}`,
         name: product.name.trim(),
@@ -273,10 +314,11 @@ export class OrdersStore {
     return true;
   }
 
-  /** Exige código de respaldo POD antes de permitir el paso a ENTREGADA y habilitar facturación. */
+  /** Exige código de respaldo POD único antes de permitir el paso a ENTREGADA y habilitar facturación. */
   completeDelivery(
     orderId: string,
     podInput: Omit<PodReference, 'deliveredAt'>,
+    actualAllowance?: number | null,
   ): boolean {
     const order = this.getOrderById(orderId);
     const podCode = podInput.code.trim().toUpperCase();
@@ -286,6 +328,14 @@ export class OrdersStore {
     if (order.operationalStatus === 'BORRADOR' || order.operationalStatus === 'ENTREGADA') {
       return false;
     }
+    if (this.isPodCodeTaken(podCode, orderId)) {
+      return false;
+    }
+
+    const normalizedAllowance =
+      actualAllowance !== undefined && actualAllowance !== null && Number.isFinite(actualAllowance) && actualAllowance >= 0
+        ? Number(actualAllowance)
+        : order.actualAllowance;
 
     const podReference: PodReference = {
       code: podCode,
@@ -312,6 +362,7 @@ export class OrdersStore {
               ...item,
               operationalStatus: 'ENTREGADA',
               podReference,
+              actualAllowance: normalizedAllowance,
               incidentReason: null,
               history: [historyEntry, ...item.history],
             }
@@ -321,6 +372,67 @@ export class OrdersStore {
 
     this.releaseDriverIfIdle(assignedDriverId);
     this.releaseVehicleIfIdle(assignedPlate);
+    return true;
+  }
+
+  /** Agrega un consumo asociado a una OT entregada con POD para el cálculo de pago al chofer. */
+  addDriverExpense(orderId: string, input: Omit<DriverExpense, 'id'>): boolean {
+    const order = this.getOrderById(orderId);
+    const amount = Number(input.amount);
+    const description = input.description.trim();
+
+    if (
+      !order ||
+      order.operationalStatus !== 'ENTREGADA' ||
+      !order.podReference ||
+      !description ||
+      !Number.isFinite(amount) ||
+      amount <= 0
+    ) {
+      return false;
+    }
+
+    const expense: DriverExpense = {
+      id: `exp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      category: input.category,
+      description,
+      amount,
+    };
+
+    this._orders.update((list) =>
+      list.map((item) => {
+        if (item.id !== orderId) return item;
+        const nextExpenses = [...item.driverExpenses, expense];
+        const total = nextExpenses.reduce((sum, e) => sum + e.amount, 0);
+        return {
+          ...item,
+          driverExpenses: nextExpenses,
+          actualAllowance: total,
+        };
+      }),
+    );
+    return true;
+  }
+
+  /** Elimina un consumo asociado de una OT entregada y recalcula el total a pagar. */
+  removeDriverExpense(orderId: string, expenseId: string): boolean {
+    const order = this.getOrderById(orderId);
+    if (!order || order.operationalStatus !== 'ENTREGADA' || !order.podReference) {
+      return false;
+    }
+
+    this._orders.update((list) =>
+      list.map((item) => {
+        if (item.id !== orderId) return item;
+        const nextExpenses = item.driverExpenses.filter((e) => e.id !== expenseId);
+        const total = nextExpenses.reduce((sum, e) => sum + e.amount, 0);
+        return {
+          ...item,
+          driverExpenses: nextExpenses,
+          actualAllowance: nextExpenses.length > 0 ? total : 0,
+        };
+      }),
+    );
     return true;
   }
 
@@ -337,6 +449,29 @@ export class OrdersStore {
       list.map((order) => {
         if (!targetIds.has(order.id)) return order;
 
+        // Al facturar una OT entregada con POD, se carga automáticamente el valor base de consumos si aún no tiene ítems.
+        let nextExpenses = order.driverExpenses;
+        let nextActualAllowance = order.actualAllowance;
+        if (
+          newStatus === 'FACTURADA' &&
+          order.operationalStatus === 'ENTREGADA' &&
+          order.podReference &&
+          order.driverExpenses.length === 0
+        ) {
+          const baseAmount = order.actualAllowance ?? order.estimatedAllowance;
+          if (baseAmount > 0) {
+            nextExpenses = [
+              {
+                id: `exp-base-${order.id}`,
+                category: 'VIATICO',
+                description: 'Viático y consumos base de viaje',
+                amount: baseAmount,
+              },
+            ];
+            nextActualAllowance = baseAmount;
+          }
+        }
+
         const historyEntry = this.buildHistoryEntry(
           'BILLING',
           order.billingStatus,
@@ -349,6 +484,8 @@ export class OrdersStore {
           ...order,
           billingStatus: newStatus,
           invoiceId,
+          driverExpenses: nextExpenses,
+          actualAllowance: nextActualAllowance,
           history: [historyEntry, ...order.history],
         };
       }),

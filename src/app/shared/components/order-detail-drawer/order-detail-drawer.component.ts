@@ -90,12 +90,21 @@ import {
                   </p>
                 </div>
                 <div>
-                  <p class="text-[11px] text-blue-100">Viático Estimado</p>
+                  <p class="text-[11px] text-blue-100">
+                    {{ current.actualAllowance !== null ? 'Consumos / Pago Chofer' : 'Viático Estimado' }}
+                  </p>
                   <p class="text-xl font-bold tracking-tight">
-                    {{ current.estimatedAllowance | currency: 'USD' : 'symbol' : '1.0-0' }}
+                    {{
+                      (current.actualAllowance ?? current.estimatedAllowance)
+                        | currency: 'USD' : 'symbol' : '1.0-0'
+                    }}
                   </p>
                   <p class="text-[10px] text-blue-100/80">
-                    Viático real: pendiente integración GPS/rutas
+                    @if (current.actualAllowance !== null) {
+                      Estimado: {{ current.estimatedAllowance | currency: 'USD' : 'symbol' : '1.0-0' }}
+                    } @else {
+                      Se liquida al completar entrega (POD) y facturar
+                    }
                   </p>
                 </div>
               </div>
