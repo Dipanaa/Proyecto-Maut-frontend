@@ -54,6 +54,7 @@ export class DispatchPageComponent {
   protected readonly assignModalOrderId = signal<string | null>(null);
   protected readonly podModalOrderId = signal<string | null>(null);
   protected readonly incidentModalOrderId = signal<string | null>(null);
+  protected readonly podError = signal<string | null>(null);
   protected readonly feedbackBanner = signal<{ message: string; showBillingLink?: boolean } | null>(
     null,
   );
@@ -135,6 +136,7 @@ export class DispatchPageComponent {
   protected readonly podForm = this.fb.group({
     code: ['', [Validators.required, Validators.minLength(3)]],
     receiverName: ['', [Validators.required, Validators.minLength(2)]],
+    actualAllowance: [0, [Validators.required, Validators.min(0)]],
     notes: [''],
   });
 
@@ -236,10 +238,12 @@ export class DispatchPageComponent {
 
   protected openPodModal(order: TransportOrder): void {
     this.podModalOrderId.set(order.id);
+    this.podError.set(null);
     const suggestedCode = `POD-${order.code.replace('OT-', '')}`;
     this.podForm.reset({
       code: suggestedCode,
       receiverName: '',
+      actualAllowance: order.actualAllowance ?? order.estimatedAllowance,
       notes: '',
     });
   }
@@ -252,15 +256,28 @@ export class DispatchPageComponent {
     }
 
     const raw = this.podForm.getRawValue();
-    const ok = this.ordersStore.completeDelivery(order.id, {
-      code: String(raw.code ?? ''),
-      receiverName: String(raw.receiverName ?? ''),
-      notes: String(raw.notes ?? '') || undefined,
-    });
+    const podCode = String(raw.code ?? '').trim().toUpperCase();
+
+    if (this.ordersStore.isPodCodeTaken(podCode, order.id)) {
+      this.podError.set(`El código POD "${podCode}" ya fue utilizado en otra orden. Ingresa un código único.`);
+      return;
+    }
+
+    const actualAllowance = Number(raw.actualAllowance ?? order.estimatedAllowance);
+    const ok = this.ordersStore.completeDelivery(
+      order.id,
+      {
+        code: podCode,
+        receiverName: String(raw.receiverName ?? ''),
+        notes: String(raw.notes ?? '') || undefined,
+      },
+      actualAllowance,
+    );
 
     if (ok) {
+      this.podError.set(null);
       this.feedbackBanner.set({
-        message: `Orden ${order.code} marcada como ENTREGADA con respaldo ${String(raw.code).toUpperCase()}. Ya está habilitada para facturación.`,
+        message: `Orden ${order.code} marcada como ENTREGADA con respaldo único ${podCode}. Ya está habilitada para facturación.`,
         showBillingLink: true,
       });
       this.podModalOrderId.set(null);

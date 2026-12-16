@@ -13,6 +13,15 @@ export type BillingStatus =
 
 export type ProductUnit = 'Pallets' | 'Cajas' | 'Toneladas' | 'Unidades' | 'Tambores' | 'm³';
 
+export type DriverExpenseCategory = 'COMBUSTIBLE' | 'PEAJE' | 'VIATICO' | 'BONO_VIAJE' | 'OTRO';
+
+export interface DriverExpense {
+  id: string;
+  category: DriverExpenseCategory;
+  description: string;
+  amount: number;
+}
+
 export interface OrderProduct {
   id: string;
   name: string;
@@ -46,6 +55,7 @@ export interface TransportOrder {
   destination: string;
   estimatedAllowance: number;
   actualAllowance: number | null;
+  driverExpenses: DriverExpense[];
   products: OrderProduct[];
   freightAmount: number;
   operationalStatus: OperationalStatus;
